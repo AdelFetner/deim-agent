@@ -55,6 +55,11 @@ services:
       - CONFIG__AI_TIMEOUT=600   # default 120 s; safety margin for slow reasoning calls
       - CONFIG__REASONING_EFFORT=medium
       - CONFIG__ADDITIONAL_REASONING_EFFORT_MODELS=["glm-5.3"]   # unknown to litellm: without this no effort is sent and GLM-5.3 reasons for minutes
+      - CONFIG__RESPONSE_LANGUAGE=es-AR   # texto del modelo en español (las etiquetas fijas de PR-Agent siguen en inglés)
+      # voseo rioplatense (response_language only sets the locale); technical terms may stay in English
+      - 'PR_REVIEWER__EXTRA_INSTRUCTIONS=Escribí en español rioplatense usando siempre voseo (vos, tenés, fijate, revisá, agregá, usá). Nunca uses tú, tu, ni usted. Los términos técnicos pueden quedar en inglés (thread-safe, cache, race condition, hardcoded, etc.). Los títulos cortos de cada hallazgo (issue_header) también van en español, por ejemplo Condición de carrera, Secreto hardcodeado, Datos desactualizados. Mantené un tono directo y colega.'
+      - 'PR_DESCRIPTION__EXTRA_INSTRUCTIONS=Escribí en español rioplatense usando siempre voseo (vos, tenés, fijate, revisá, agregá, usá). Nunca uses tú, tu, ni usted. Los términos técnicos pueden quedar en inglés. Mantené un tono directo y colega.'
+      - 'PR_CODE_SUGGESTIONS__EXTRA_INSTRUCTIONS=Escribí en español rioplatense usando siempre voseo (vos, tenés, fijate, revisá, agregá, usá). Nunca uses tú, tu, ni usted. Los términos técnicos pueden quedar en inglés. Mantené un tono directo y colega.'
       - OPENAI__KEY=${OPENCODE_GO_API_KEY}
       - OPENAI__API_BASE=https://opencode.ai/inference/go/openai/v1
       - 'LITELLM__EXTRA_HEADERS={"User-Agent":"pr-agent-demo/0.48.0","x-opencode-session":"pr-agent-demo"}'
@@ -65,6 +70,8 @@ services:
       - GITLAB__PUSH_COMMANDS=["/review","/improve"]   # the fixed-thread auto-resolve sweep only runs inside /improve
       - GITLAB__AUTO_RESOLVE_FIXED_INLINE_THREADS=true
       - CONFIG__BOT_USER_INDICATORS=["codium","bot_","bot-","_bot","-bot","deim ai reviewer"]   # loop protection must keep matching the bot's display name after the rename
+      - PR_REVIEWER__REVIEW_HEADING=Guía de revisión   # título visible del comentario; PR-Agent lo reconoce por una marca oculta, no por este texto
+      - PR_CODE_SUGGESTIONS__SUGGESTIONS_HEADING=Sugerencias de código
 
 volumes:
   gitlab-config:

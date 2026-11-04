@@ -17,6 +17,7 @@ Fixed settings:
 - `handle_push_trigger=true`
 - `push_commands=["/review","/improve"]` (changed from `["/review"]` during the rehearsal, see Notes)
 - `ai_timeout=600`, `reasoning_effort=medium`, `additional_reasoning_effort_models=["glm-5.3"]` (added during the smoke test, see Notes)
+- `response_language=es-AR` + `extra_instructions` (reviewer, description, suggestions) forcing voseo; heading `Guía de revisión`; fixed labels stay in English. Added after the rehearsal: all scored runs and screenshots 01–06 are in English.
 - `fallback_models=[]`
 
 Answer key: `docs/answer-key.md`.

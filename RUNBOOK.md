@@ -200,29 +200,14 @@ systemctl --user stop docker-desktop
    ```
 4. Open `docs/proposal.pdf`; check that the tables render and the page count is about 3–4.
 
-## 16. Everyday use for developers (user flow)
+## 16. Everyday use for developers
 
-The reviewer works on its own most of the time; developers only need commands for on-demand runs.
+Devs only use the review. Nothing to type: it runs on MR open and on every push (drafts are skipped).
 
-**Automatic (nobody types anything):**
+- **Manual re-run:** comment `/review` on the MR. A comment without the leading `/` is ignored.
+- **Not for devs:** `/describe`, `/improve`, `/ask`. They are not offered in the workflow. They still run automatically on MR open while the configuration is unchanged.
+- **Operators only:** a second review with another model: `/review --config.model=openai/deepseek-v4.1-flash --pr_reviewer.persistent_comment=false --pr_reviewer.inline_key_issues=false`.
 
-| Event | Reviewer action |
-|---|---|
-| MR opened (non-draft) | `/describe` (rewrites the MR description), `/review` (Guide comment + inline threads on the affected lines), `/improve` (inline one-click suggestions). |
-| Draft MR | Nothing; drafts are skipped until marked ready. |
-| New commit pushed to an open MR | Re-runs `/review` + `/improve`; threads whose flagged line changed are resolved. |
+The reviewer never approves or merges. Flow and cost: `docs/architecture.md`, `docs/costs.md`.
 
-**Manual:** comment on the MR. The comment **must start with `/`** — a plain English comment is ignored (no model call). This works in the main comment box and as a reply inside a thread. Any project member can trigger it.
-
-| Command | Effect |
-|---|---|
-| `/review` | Full review. By default it edits its previous review comment in place. |
-| `/describe` | Regenerate the MR description. |
-| `/improve` | Inline suggestion threads with GitLab's "Apply suggestion" button. |
-| `/ask "question"` | Q&A about that MR (no AGENTS.md context is fed to this one). |
-
-Flags can be appended, e.g. a second, separate review with Model B:
-```
-/review --config.model=openai/deepseek-v4.1-flash --pr_reviewer.persistent_comment=false --pr_reviewer.inline_key_issues=false
-```
-Unknown commands get a help reply. The reviewer never approves or merges anything.
+**Idioma.** El texto que genera el modelo sale en español rioplatense (voseo), fijado por `response_language` + `extra_instructions`. Las etiquetas fijas de PR-Agent ("Estimated effort to review", "Security concerns", etc.), las etiquetas de GitLab (`Review effort 2/5`), la descripción del MR y los hilos de `/improve` siguen en inglés: PR-Agent no los traduce.

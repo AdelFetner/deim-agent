@@ -1,6 +1,6 @@
 # Demo script — AI merge-request review with PR-Agent on GitLab
 
-**Length:** 15 min talk + 5 min Q&A. **No slides:** the screen shows GitLab, a terminal, `docs/results.md` and `docs/proposal.md`. Talk in Spanish; the UI is in English.
+**Length:** 15 min talk + 5 min Q&A. **No slides:** the screen shows GitLab, a terminal, `docs/results.md` and `docs/proposal.md`. Talk in Spanish. The text the model writes is in rioplatense Spanish with voseo (`response_language=es-AR` + `extra_instructions`). Still in English: the fixed labels ("Estimated effort to review", "Security concerns"), the GitLab labels (`Review effort 2/5`), the MR description and the `/improve` threads. MR2–MR4 and screenshots 01–06 predate this and are in English: open MR1 live to show Spanish.
 
 GitLab: http://localhost:8929, project `root/payments-demo`, logged in as `root`. Working directory: `~/pr-agent-demo`.
 

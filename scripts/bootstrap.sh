@@ -228,6 +228,25 @@ else
   ok "webhook $HOOK_ID exists; secret/events re-synced"
 fi
 
+# ---------- 9b. extra projects reviewed by the bot (same membership + webhook as above) ----------
+# Projects (under root/) that must exist already; add the name here to have the reviewer watch it.
+EXTRA_PROJECTS=(mpd2 escrutinio-doc)
+for ep in "${EXTRA_PROJECTS[@]}"; do
+  api GET "/projects/root%2F$ep"
+  if [[ "$API_STATUS" == "404" ]]; then log "extra project root/$ep not found, skipping"; continue; fi
+  expect 200
+  EP_ID=$(printf '%s' "$API_BODY" | jget id)
+  api GET "/projects/$EP_ID/members/$BOT_ID"
+  if [[ "$API_STATUS" == "404" ]]; then
+    api POST "/projects/$EP_ID/members" "$(jbody user_id:=$BOT_ID access_level:=30)"; expect 201
+  else expect 200; fi
+  api GET "/projects/$EP_ID/hooks"; expect 200
+  EP_HOOK=$(printf '%s' "$API_BODY" | python3 -c 'import json,sys; print(next((str(h["id"]) for h in json.load(sys.stdin) if h.get("url")==sys.argv[1]), ""))' "$HOOK_URL")
+  if [[ -z "$EP_HOOK" ]]; then api POST "/projects/$EP_ID/hooks" "$HOOK_BODY"; expect 201
+  else api PUT "/projects/$EP_ID/hooks/$EP_HOOK" "$HOOK_BODY"; expect 200; fi
+  ok "root/$ep: $BOT_USERNAME is Developer, webhook -> $HOOK_URL"
+done
+
 # ---------- 10. persist into .env (and this shell, which compose reads first) ----------
 set_env PR_AGENT_GITLAB_TOKEN "$BOT_PAT"
 set_env PR_AGENT_WEBHOOK_SECRET "$SECRET"
