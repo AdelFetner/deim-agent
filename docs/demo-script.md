@@ -1,6 +1,6 @@
 # Demo script — AI merge-request review with PR-Agent on GitLab
 
-**Length:** 15 min talk + 5 min Q&A. **No slides:** the screen shows GitLab, a terminal, `docs/results.md` and `docs/proposal.md`. Talk in Spanish. The text the model writes is in rioplatense Spanish with voseo (`response_language=es-AR` + `extra_instructions`). Still in English: the fixed labels ("Estimated effort to review", "Security concerns"), the GitLab labels (`Review effort 2/5`), the MR description and the `/improve` threads. MR2–MR4 and screenshots 01–06 predate this and are in English: open MR1 live to show Spanish.
+**Length:** 15 min talk + 5 min Q&A. **No slides:** the screen shows GitLab, a terminal, `docs/results.md` and `docs/proposal.md`. Talk in Spanish. The review comment is fully in rioplatense Spanish with voseo (`response_language=es-AR`, `extra_instructions` and `i18n/sitecustomize.py`). Still in English: the GitLab labels (`Review effort 2/5`), the MR description and the `/improve` threads. MR2–MR4 and screenshots 01–06 predate this and are in English: open MR1 live to show Spanish.
 
 GitLab: http://localhost:8929, project `root/payments-demo`, logged in as `root`. Working directory: `~/pr-agent-demo`.
 
@@ -35,8 +35,8 @@ GitLab: http://localhost:8929, project `root/payments-demo`, logged in as `root`
 |---|---|---|
 | 00:00‐01:30 | `docker-compose.yml`, then the GitLab project | Setup recap: GitLab CE 19.5 and PR-Agent 0.48 (MIT) run in Docker on this laptop. A webhook goes to PR-Agent, PR-Agent calls the model through OpenCode Go (an OpenAI-compatible gateway; switching to another provider is one setting), and it comments back as a Developer bot user. The code is synthetic; nothing from git.santafe.gov.ar is involved. |
 | 01:30‐02:30 | Terminal | `./scripts/seed-repo.sh --no-push --open-mrs feature/payment-search`, then open the printed URL. Say: "from now on nobody touches anything." |
-| 02:30‐04:30 | MR1 Changes tab, logs terminal | While the bot works, show the diff and invite the audience to spot bugs. Point at the log line `New merge request: …`. Explain the 3 automatic commands (`/describe`, `/review`, `/improve`) and that AGENTS.md on `main` feeds the team's conventions to the model. |
-| 04:30‐05:30 | MR1 Overview | `/describe`: the generated description (type, walkthrough, files). Note the time from creation to first comment. |
+| 02:30‐04:30 | MR1 Changes tab, logs terminal | While the bot works, show the diff and invite the audience to spot bugs. Point at the log line `New merge request: …` and at the 👀 reaction the bot puts on the MR within seconds. Explain the 2 automatic commands (`/review`, `/improve`; `/describe` is off, the description stays as the author wrote it) and that AGENTS.md on `main` feeds the team's conventions to the model. |
+| 04:30‐05:30 | MR1 Overview | The MR description is untouched; the 👀 reaction shows the review started. Note the time from creation to first comment. |
 | 05:30‐07:00 | MR1 "PR Reviewer Guide", then the Changes tab | `/review`: the summary shows effort, security and tests. Key issues are **inline threads** on the exact lines: `PaymentRepository.java:53` (SQLi), `:55-57` (leak), `PaymentService.java:34/36` (pagination). |
 | 07:00‐08:00 | MR1 Changes tab | `/improve`: inline **committable** suggestion threads with GitLab's "Apply suggestion" button. Show one, don't apply it. |
 | 08:00‐09:30 | MR1 comment box | Model B on the same code: `/review --config.model=openai/deepseek-v4.1-flash --pr_reviewer.persistent_comment=false --pr_reviewer.inline_key_issues=false`. Explain: a cheaper open-weights model, the same family as a self-hosted option, but here served by OpenCode Go's providers. Compare its single comment with Model A's inline threads. |

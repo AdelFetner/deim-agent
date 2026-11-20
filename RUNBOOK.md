@@ -1,6 +1,6 @@
 # PR-Agent × GitLab — local demo runbook
 
-A local GitLab CE 19.5.1 and PR-Agent 0.48.0 run in Docker on this laptop. Both images are pinned by digest. When a merge request is opened in `root/payments-demo`, PR-Agent (GitLab user `pr-agent-bot`, shown as **DEIM AI Reviewer**) runs `/describe`, `/review` and `/improve`. The LLM is reached through OpenCode Go (OpenAI-compatible endpoint `https://opencode.ai/inference/go/openai/v1`). Both ports are bound to 127.0.0.1 only.
+A local GitLab CE 19.5.1 and PR-Agent 0.48.0 run in Docker on this laptop. Both images are pinned by digest. When a merge request is opened in `root/payments-demo`, PR-Agent (GitLab user `pr-agent-bot`, shown as **DEIM AI Reviewer**) first puts a 👀 reaction on the MR (`i18n/start_reaction.py`), then runs `/review` and `/improve`. It does not run `/describe`, so the MR description stays as the author wrote it. The LLM is reached through OpenCode Go (OpenAI-compatible endpoint `https://opencode.ai/inference/go/openai/v1`). Both ports are bound to 127.0.0.1 by default; to demo from another machine see "Demo from another machine" below.
 
 ## Requirements
 - **Docker Desktop** with memory ≥ **7 GiB** (Settings → Resources; this laptop is set to 7168 MiB because host apps use ~9 GB and a 10 GiB VM got the Docker service OOM-killed by the host). GitLab is capped at 5 GB.
@@ -9,7 +9,7 @@ A local GitLab CE 19.5.1 and PR-Agent 0.48.0 run in Docker on this laptop. Both 
   - Go caps usage per model (5-hour 20%, weekly 50%, monthly 100% of the model's monthly limit); the demo uses a small fraction.
   - Go is meant for coding-agent traffic; PR-Agent is not one of its validated clients, so the compose file sends its own `User-Agent` and an `x-opencode-session` header (`LITELLM__EXTRA_HEADERS`).
   - Workspace **Settings → Privacy** must allow the models used (DeepSeek needs the **Global** region).
-- Host ports 127.0.0.1:8929 and 127.0.0.1:3333 must be free.
+- Host ports 8929 and 127.0.0.1:3333 must be free. 8929 is bound to 127.0.0.1 unless `GITLAB_BIND=0.0.0.0` is set in `.env`.
 
 ## File tree
 ```
@@ -19,6 +19,8 @@ A local GitLab CE 19.5.1 and PR-Agent 0.48.0 run in Docker on this laptop. Both 
 ├── .env                      # created by you, git-ignored, chmod 600
 ├── .gitignore
 ├── RUNBOOK.md
+├── i18n/sitecustomize.py     # traduce las etiquetas fijas del comentario de review al español
+├── i18n/start_reaction.py    # pone 👀 en la MR al abrirla (antes de /review)
 ├── scripts/
 │   ├── bootstrap.sh
 │   ├── seed-repo.sh
@@ -39,6 +41,14 @@ A local GitLab CE 19.5.1 and PR-Agent 0.48.0 run in Docker on this laptop. Both 
     └── fixes/
         └── feature/payment-search/**        # live fix overlay + .commit-message
 ```
+
+## Demo from another machine
+Set in `.env` (use this host's LAN IP), then `docker compose up -d`:
+```
+GITLAB_BIND=0.0.0.0
+GITLAB_EXTERNAL_URL=http://<lan-ip>:8929
+```
+This recreates the gitlab container (a few minutes). GitLab is then reachable at that URL; the webhook port 3333 stays on 127.0.0.1. Registration is not open by default on this instance, but anyone who reaches the port can try the root password: use a strong one and stop the stack or set `GITLAB_BIND` back after the demo. Check the host firewall allows 8929/tcp. `localhost` URLs in the scripts keep working because the host still listens on 127.0.0.1.
 
 ## 1. Start Docker Desktop
 ```bash
@@ -94,7 +104,7 @@ Open http://localhost:8929 and sign in as `root` with `GITLAB_ROOT_PASSWORD`.
 ## 7. Smoke test (always, before any rehearsal or demo)
 1. Run `./scripts/seed-repo.sh --open-mrs chore/rename-dto` and open the printed URL.
 2. Within a few minutes, confirm that:
-   - the `/describe` output updated the MR description,
+   - the MR got a 👀 reaction from `pr-agent-bot` within seconds, and the description is unchanged,
    - a `/review` summary comment appeared,
    - `/improve` inline suggestions appeared (if any),
    - **Settings → Webhooks → Edit → Recent events** shows 200s.
@@ -110,9 +120,11 @@ Open http://localhost:8929 and sign in as `root` with `GITLAB_ROOT_PASSWORD`.
 ./scripts/seed-repo.sh --no-push --open-mrs feature/payment-search
 ```
 Output from `pr-agent-bot` usually appears within 1–4 minutes:
-1. **`/describe`** updates the MR **description** (type, summary, file walkthrough).
+1. **👀 reaction** on the MR, within seconds: the review started.
 2. **`/review`** posts a summary comment, the **PR Reviewer Guide**, covering effort, security concerns and tests. The **key issues** appear as **inline threads on the Changes tab**, not in the Guide.
 3. **`/improve`** posts **inline committable suggestion threads** on the Changes tab. With committable suggestions on, there is **no** suggestions table comment.
+
+The MR description is **not** touched (`/describe` is not in `GITLAB__PR_COMMANDS`). To bring it back, add `"/describe"` to that list in `docker-compose.yml` and run `docker compose up -d pr-agent`.
 
 The run-details footer shows the model, tokens and cost. The cost may read "unavailable"; if so, compute it from tokens × the Go price table (see `docs/results.md`) and cross-check in the OpenCode console usage page.
 
@@ -205,9 +217,9 @@ systemctl --user stop docker-desktop
 Devs only use the review. Nothing to type: it runs on MR open and on every push (drafts are skipped).
 
 - **Manual re-run:** comment `/review` on the MR. A comment without the leading `/` is ignored.
-- **Not for devs:** `/describe`, `/improve`, `/ask`. They are not offered in the workflow. They still run automatically on MR open while the configuration is unchanged.
+- **Not for devs:** `/describe`, `/improve`, `/ask`. They are not offered in the workflow. `/improve` still runs automatically on MR open; `/describe` does not.
 - **Operators only:** a second review with another model: `/review --config.model=openai/deepseek-v4.1-flash --pr_reviewer.persistent_comment=false --pr_reviewer.inline_key_issues=false`.
 
 The reviewer never approves or merges. Flow and cost: `docs/architecture.md`, `docs/costs.md`.
 
-**Idioma.** El texto que genera el modelo sale en español rioplatense (voseo), fijado por `response_language` + `extra_instructions`. Las etiquetas fijas de PR-Agent ("Estimated effort to review", "Security concerns", etc.), las etiquetas de GitLab (`Review effort 2/5`), la descripción del MR y los hilos de `/improve` siguen en inglés: PR-Agent no los traduce.
+**Idioma.** El comentario de review sale entero en español rioplatense (voseo). El texto del modelo lo fija `response_language` + `extra_instructions`. Las etiquetas fijas de PR-Agent las traduce `i18n/sitecustomize.py`, que envuelve `GitLabProvider.publish_comment` y `edit_comment` y no toca los comentarios HTML ocultos. Tras actualizar PR-Agent, buscá `i18n/sitecustomize` en `docker compose logs pr-agent`: si aparece, el hook ya no encaja y el comentario sale en inglés. Siguen en inglés: las etiquetas de GitLab (`Review effort 2/5`), la descripción del MR y los hilos de `/improve`.
